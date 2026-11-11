@@ -82,19 +82,9 @@ moshi-hook` to run the `serve` daemon at every login (user LaunchAgent — maint
 6. **Plugins:** enable the same set per the [Integrations registry](#integrations-registry) (Claude:
    `enabledPlugins` in `settings.json` is already tracked, so they re-fetch on first run; Codex:
    `codex plugin add …` / `codex mcp add …` as listed). 🧑 OAuth logins there are per-machine.
-7. **Machine-local symlinks (only if `~/workspace/scripts` is cloned here)** 🤖:
-   - the domain-docs session hook, an untracked symlink per tool:
-   ```bash
-   ln -s ../../../../workspace/scripts/analysis/automation/claude-session-hook.sh \
-     ~/.config/claude/hooks/handlers/domain-docs
-   ln -s ../../../../workspace/scripts/analysis/automation/claude-session-hook.sh \
-     ~/.config/codex/hooks/handlers/domain-docs
-   ```
-   - the `los-scripts` command on `$PATH` (absolute-target symlink):
-   ```bash
-   ln -s /Users/cengebretson/workspace/scripts/bin/los-scripts ~/.local/bin/los-scripts
-   ```
-   Skip on machines without that repo — the `settings.json`/`hooks.json` entries degrade to logged
+7. **Machine-local symlinks (only where `~/.config/agents/local.md` lists them)** 🤖: machine-only hook
+   handlers (such as `domain-docs`) and helper commands on `$PATH` are set up from the commands in that
+   untracked file. Skip on machines without it — the `settings.json`/`hooks.json` entries degrade to logged
    skips, and `doctor ai` shows which handlers are inert.
 8. **Verify:** `doctor ai` (one report: hooks, integrations, deps, skills parity) · `/health-check`
    (Claude) · `codex doctor`.
@@ -123,9 +113,8 @@ moshi-hook` to run the `serve` daemon at every login (user LaunchAgent — maint
   side-effect handlers must self-suppress (`>/dev/null`); exit `0` = ok, exit `100` = prerequisite
   missing on this machine (logged `skipped`), anything else = failed. Logs: `hooks/logs/hooks.log`,
   capped at 1 MiB with one rotated backup; payloads are never logged.
-- Machine-specific handlers are **untracked symlinks** (e.g. `domain-docs` →
-  `~/workspace/scripts/analysis/automation/claude-session-hook.sh`): they dangle harmlessly on
-  machines without the target repo, and `doctor ai` reports them as such. Shared shims are tracked
+- Machine-specific handlers are **untracked symlinks** (e.g. `domain-docs`, set up from
+  `~/.config/agents/local.md`): they dangle harmlessly on machines without the target repo, and `doctor ai` reports them as such. Shared shims are tracked
   and self-check their own deps — see each tool's `hooks/handlers/` for the tracked shims.
 - No per-hook doctor edits needed — `doctor ai` enumerates both handler dirs automatically.
 - **Codex additionally requires trusting each hook** before it runs 🧑. A new event added to
@@ -149,9 +138,25 @@ moshi-hook` to run the `serve` daemon at every login (user LaunchAgent — maint
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
-    "filesystem": { "allowWrite": ["/tmp", "/private/tmp"] }
+    "filesystem": { "allowWrite": ["/tmp", "/private/tmp", "~/.semgrep", "~/.cache", "~/.npm"] },
+    "network": {
+      "allowedDomains": ["github.com", "api.github.com", "ssh.github.com", "registry.npmjs.org", "pypi.org", "..."],
+      "allowUnixSockets": ["~/.orbstack/run/docker.sock"],
+      "allowLocalBinding": true
+    },
+    "enableWeakerNetworkIsolation": true,
+    "excludedCommands": ["tmux-attention", "orb *"]
   }
   ```
+  Why each piece exists: `~/.cache` and `~/.semgrep` let pre-commit hooks run sandboxed, `~/.npm` is the npm
+  cache, and `enableWeakerNetworkIsolation` lets Go CLIs such as `gh` and `acli` verify TLS through macOS
+  `trustd`. `allowLocalBinding` serves tests that start a localhost server, and the OrbStack socket covers the
+  `docker` CLI. `orb` cannot run sandboxed at all. `~/.docker` is deliberately absent, so buildx image builds
+  still need an unsandboxed run.
+  Work-only sandbox entries (work hosts, work checkout paths) go in the gitignored `work-settings.json`, which the
+  `claude` fish wrapper passes with `--settings`. Sandbox arrays merge across sources. The file is read only at
+  launch, so restart `claude` after editing it. A user-level `~/.config/claude/settings.local.json` is NOT loaded
+  (verified 2026-11-11); only a project's `.claude/settings.local.json` is.
 - Codex: a `prefix_rule(...)` lands in `rules/default.rules` automatically via `auto_review`
   (gitignored — machine-local on purpose; don't hand-curate the work machine's entries onto this one).
 
@@ -230,7 +235,7 @@ Glance here when one tool gets a capability the other lacks.
 | Concept                         | Claude Code                                                                                                                                  | Codex CLI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Agent-behavior instructions     | `claude/CLAUDE.md` (imports the shared `agents/AGENTS.md`; work rules via `rules/machine-local.md` → `agents/local.md`) | `codex/AGENTS.md` → `agents/AGENTS.md`; `codex/codex.md` + `agents/local.md` + `codex/local.md` injected by the `local-instructions` SessionStart hook |
-| Reusable skills                 | `claude/skills/<name>/SKILL.md`                                                                                                              | `codex/skills/<name>/SKILL.md` (keep the set in sync; intentional Codex-only exemptions: `fast-loop`, because Claude's loop behavior lives in CLAUDE.md; `playwright`, because Claude gets it via the official plugin; the context-mode helpers `ctx-browser-debug`, `ctx-resume`, and `ctx-triage`; and `reconcile-merged-jira`, an LOS skill linked in from `~/workspace/scripts/skills`. Claude's `skills/synced/` is managed state, not a skill; `doctor ai` skips these exemptions). Skills living in `~/.agents/skills/` and symlinked into one tool count as **shared**, not as parity drift — that dir is untracked, so a fresh clone restores the symlinks' targets not at all and those skills must be re-installed per machine |
+| Reusable skills                 | `claude/skills/<name>/SKILL.md`                                                                                                              | `codex/skills/<name>/SKILL.md` (keep the set in sync; intentional Codex-only exemptions: `fast-loop`, because Claude's loop behavior lives in CLAUDE.md; `playwright`, because Claude gets it via the official plugin; the context-mode helpers `ctx-browser-debug`, `ctx-resume`, and `ctx-triage`; and any skill symlinked in from a machine-local repo outside `~/.config` and `~/.agents` (per-machine installs; see `~/.config/agents/local.md`). Claude's `skills/synced/` is managed state, not a skill; `doctor ai` skips these exemptions). Skills living in `~/.agents/skills/` and symlinked into one tool count as **shared**, not as parity drift — that dir is untracked, so a fresh clone restores the symlinks' targets not at all and those skills must be re-installed per machine |
 | Command allowlist               | `permissions.allow` (string globs)                                                                                                           | `rules/default.rules` (tokenized `prefix_rule`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Compound-command approval       | `hooks/approve-compound-bash.sh` (decomposes pipes/chains)                                                                                   | native — tokenized prefix matching, no decomposition needed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | LLM approval reviewer           | DIY `PreToolUse` prompt hook                                                                                                                 | native `approvals_reviewer = "auto_review"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
