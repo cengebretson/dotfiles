@@ -83,8 +83,6 @@ git_release_resolve_test_command() {
 git_release_restore_on_failure() {
 	local rc=$?
 	trap - EXIT
-	rm -f CHANGELOG.md.tmp
-	git tag -d "$GIT_RELEASE_TAG" >/dev/null 2>&1 || true
 	if git reset -q --mixed "$GIT_RELEASE_ORIGINAL_HEAD"; then
 		printf '%s\n' 'git-release: release aborted; HEAD restored and working-tree changes preserved' >&2
 	else

@@ -164,8 +164,6 @@ EOF
 
 	# Used by the EXIT trap helper sourced from common.sh.
 	# shellcheck disable=SC2034
-	GIT_RELEASE_TAG=$tag
-	# shellcheck disable=SC2034
 	GIT_RELEASE_ORIGINAL_HEAD=$original_head
 	trap git_release_restore_on_failure EXIT
 
