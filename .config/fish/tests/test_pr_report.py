@@ -25,10 +25,27 @@ class ReportTests(unittest.TestCase):
         scripts = {
             "git": '#!/bin/sh\nprintf "git@github.com:example/repo.git\\n"\n',
             "gh": '''#!/usr/bin/env python3
-import json, os, pathlib, sys
+import json, os, pathlib, subprocess, sys
 root = pathlib.Path(os.environ["PR_REPORT_TEST_ROOT"])
-(root / "gh-args.json").write_text(json.dumps(sys.argv[1:]))
+args = sys.argv[1:]
 rows = (root / "rows.tsv").read_text()
+if "--paginate" in args:
+    (root / "gh-discovery.json").write_text(json.dumps(args))
+    nodes = []
+    for row in rows.splitlines():
+        fields = row.split("\\t")
+        nodes.append({"id": "PR_" + fields[0], "isDraft": fields[12] == "true",
+                      "repository": {"nameWithOwner": "Example/Repo"}})
+    nodes.append({"id": "other-repo", "isDraft": False, "repository": {"nameWithOwner": "other/repo"}})
+    subprocess.run(["jq", "-r", args[args.index("--jq") + 1]],
+                   input=json.dumps({"data": {"viewer": {"pullRequests": {"nodes": nodes}}}}),
+                   text=True, check=True)
+    sys.exit(int(os.environ.get("PR_REPORT_TEST_GH_EXIT", "0")))
+(root / "gh-args.json").write_text(json.dumps(args))
+ids = [arg.removeprefix("ids[]=PR_") for arg in args if arg.startswith("ids[]=")]
+with (root / "gh-batches").open("a") as log:
+    print(json.dumps(ids), file=log)
+rows = "".join(row for row in rows.splitlines(keepends=True) if row.split("\\t")[0] in ids)
 if "includeMergeState=false" in sys.argv:
     # Match the jq projection when GraphQL omits the optional final field.
     rows = "".join("\\t".join(row.split("\\t")[:15] + [""]) + "\\n" for row in rows.splitlines())
@@ -109,7 +126,11 @@ fi
         self.assertIn("includeMergeState=false", args)
         query = next(arg for arg in args if arg.startswith("query="))
         self.assertIn("mergeStateStatus @include(if:$includeMergeState)", query)
-        self.assertIn("--paginate", args)
+        discovery = json.loads((self.root / "gh-discovery.json").read_text())
+        self.assertIn("--paginate", discovery)
+        self.assertIn("after:$endCursor", next(arg for arg in discovery if arg.startswith("query=")))
+        self.assertNotIn("ids[]=other-repo", args)
+        self.assertNotIn("--paginate", args)
         self.assertIn("mergeable", query)
         self.assertIn("statusCheckRollup", query)
         self.assertIn("reviewThreads(first:100)", query)
@@ -117,6 +138,14 @@ fi
         # Conflict and draft markers still align with the appended TSV fields.
         self.assertIn("", next(line for line in output.splitlines() if "#100" in line))
         self.assertIn("◆", next(line for line in output.splitlines() if "#20" in line))
+
+    def test_detail_batches_cover_every_non_draft_id(self):
+        template = self.rows.read_text().splitlines()[0].split("\t", 1)[1]
+        self.rows.write_text("".join(f"{number}\t{template}\n" for number in range(1, 44)))
+        self.assertEqual(self.numbers(self.run_report("--short")), list(range(1, 44)))
+        batches = [json.loads(line) for line in (self.root / "gh-batches").read_text().splitlines()]
+        self.assertEqual([len(batch) for batch in batches], [20, 20, 3])
+        self.assertEqual([int(i) for batch in batches for i in batch], list(range(1, 44)))
 
     def test_filtered_short_keeps_raw_merge_state_filtering(self):
         rows = self.rows.read_text().splitlines()

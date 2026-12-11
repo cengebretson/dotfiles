@@ -56,7 +56,7 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
         echo "    • Slack skips Jira; --short keeps issue links without fetching statuses."
         echo "    • Non-drafts sort first, then drafts, each by ascending PR number."
         echo "    • Unfiltered --short uses mergeable for conflicts; filtered and JSON reports retain full merge state."
-        echo "    • PR search is paginated; nested GitHub collections are capped at 100 items per PR."
+        echo "    • The open PR list is paginated; nested GitHub collections are capped at 100 items per PR."
         return 0
     end
 
@@ -151,7 +151,7 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
         echo ""
     end
 
-    # One paginated GraphQL request returns every open PR you authored with its url, review
+    # List open PRs directly, then fetch details for the viewer in batches: URL, review
     # decision, CI check rollup, labels, AND unresolved Copilot thread count. jq
     # reduces each PR to a TSV row so there are no per-PR calls. Field order:
     # 1 number  2 title  3 branch  4 reviewDecision  5 ci_pass  6 ci_fail
@@ -159,8 +159,6 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
     # 14 requested_reviewers(csv)  15 mergeable  16 merge_state_status
     # copilot_count = unresolved threads with a Copilot comment; comment_count =
     # unresolved threads with NO Copilot comment (human-only). They don't overlap.
-    set -l search_query "repo:$repo is:pr is:open author:@me"
-    set -q _flag_all; or set search_query "$search_query draft:false"
     # Full merge state is expensive and is not displayed by short output.
     # Retain it for JSON consumers and all filters, including raw state terms.
     # mergeable still detects conflicts in the unfiltered short report.
@@ -168,8 +166,22 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
     if test "$mode" = pretty; and set -q _flag_short; and test -z "$filter"
         set include_merge_state false
     end
-    set -l pr_lines (gh api graphql --paginate -f q="$search_query" -F includeMergeState=$include_merge_state \
-        -f query='query($q:String!,$endCursor:String,$includeMergeState:Boolean!){search(query:$q,type:ISSUE,first:100,after:$endCursor){nodes{... on PullRequest{number title url headRefName reviewDecision mergeable mergeStateStatus @include(if:$includeMergeState) updatedAt isDraft labels(first:100){nodes{name}} reviewRequests(first:100){nodes{requestedReviewer{__typename ... on User{login} ... on Bot{login} ... on Team{slug}}}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{__typename ... on CheckRun{databaseId name status conclusion} ... on StatusContext{context createdAt state}}}}}}} reviewThreads(first:100){nodes{isResolved comments(first:5){nodes{author{login}}}}}}}pageInfo{hasNextPage endCursor}}}' \
+    # Discover only the viewer's open PRs. Skip drafts before loading CI and threads.
+    set -l include_drafts false
+    set -q _flag_all; and set include_drafts true
+    set -l ids (gh api graphql --paginate \
+        -f query='query($endCursor:String){viewer{pullRequests(states:OPEN,first:100,after:$endCursor){nodes{id isDraft repository{nameWithOwner}} pageInfo{hasNextPage endCursor}}}}' \
+        --jq ".data.viewer.pullRequests.nodes[] | select((.repository.nameWithOwner | ascii_downcase) == \""(string lower -- "$repo")"\" and ($include_drafts or (.isDraft | not))) | .id")
+    set -l github_status $status
+    set -l pr_lines
+    while test $github_status -eq 0; and test (count $ids) -gt 0
+        set -l id_args
+        for id in $ids[1..20]
+            set -a id_args -f "ids[]=$id"
+        end
+        set -e ids[1..20]
+        set -l batch (gh api graphql $id_args -F includeMergeState=$include_merge_state \
+        -f query='query($ids:[ID!]!,$includeMergeState:Boolean!){nodes(ids:$ids){... on PullRequest{number title url headRefName reviewDecision mergeable mergeStateStatus @include(if:$includeMergeState) updatedAt isDraft labels(first:100){nodes{name}} reviewRequests(first:100){nodes{requestedReviewer{__typename ... on User{login} ... on Bot{login} ... on Team{slug}}}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{__typename ... on CheckRun{databaseId name status conclusion} ... on StatusContext{context createdAt state}}}}}}} reviewThreads(first:100){nodes{isResolved comments(first:5){nodes{author{login}}}}}}}}' \
         --jq '
             def cls:
               if .__typename == "CheckRun" then
@@ -193,7 +205,7 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
                   if .[0].__typename == "CheckRun" then max_by(.databaseId // 0)
                   else max_by(.createdAt // "") end
                 );
-            .data.search.nodes[] | select(.number) |
+            .data.nodes[] | select(.number) |
             ((.commits.nodes[0].commit.statusCheckRollup.contexts.nodes // []) | latest_contexts | map(cls)) as $c |
             ([ .reviewThreads.nodes[] | select(.isResolved==false) ]) as $open |
             ([ $open[] | select(any(.comments.nodes[]; .author!=null and (.author.login|ascii_downcase|contains("copilot")))) ] | length) as $cop |
@@ -213,7 +225,9 @@ function pr-report --description "List your open PRs with merge conflicts, Copil
               (.mergeable // ""),
               (.mergeStateStatus // "")
             ] | @tsv' 2>/dev/null)
-    set -l github_status $status
+        set github_status $status
+        set -a pr_lines $batch
+    end
 
     # Collect the Jira auth result once. This also derives the Jira base URL,
     # replacing the previous second, serial `acli jira auth status` call.
