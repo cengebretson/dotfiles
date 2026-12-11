@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-A Neovim 0.12 configuration built specifically around the **native `vim.pack` plugin manager** — no lazy.nvim or packer. The name "nvim-v12" reflects this tight coupling to Neovim 0.12's new APIs.
+A Neovim 0.13 configuration built around the native `vim.pack` plugin manager, using the existing `nvim-v12` profile.
 
 ## Plugin Management
 

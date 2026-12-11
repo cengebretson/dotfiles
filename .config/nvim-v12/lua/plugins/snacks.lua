@@ -30,7 +30,7 @@ function M.setup()
 					{ icon = "󱩾 ", key = "g", desc = "Live Grep", action = ":lua Snacks.picker.grep()" },
 					{ icon = "󰋚 ", key = "r", desc = "Recent Files", action = ":lua Snacks.picker.recent()" },
 					{ icon = "󰊢 ", key = "l", desc = "Lazygit", action = ":lua Snacks.lazygit()" },
-					{ icon = "󰚰 ", key = "s", desc = "Sync Plugins + Tools", action = ":Pack sync | MasonToolsInstall" },
+					{ icon = "󰚰 ", key = "s", desc = "Sync Plugins + Tools", action = ":packupdate | MasonToolsInstall" },
 					{
 						icon = "󱩷 ",
 						key = "c",
@@ -120,7 +120,7 @@ function M.setup()
 	end
 
 	-- The dashboard logo is a kitty-graphics placement in its own float.
-	-- :Pack sync opens its confirm buffer in a NEW tabpage, and a tabpage switch
+	-- :packupdate opens its confirm buffer in a NEW tabpage, and a tabpage switch
 	-- never clears a kitty placement, so the logo bleeds over the sync screen.
 	-- Erase it when that buffer (ft=nvim-pack) appears, restore it when it closes.
 	local image = function()
