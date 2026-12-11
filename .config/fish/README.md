@@ -103,9 +103,9 @@ These live in `functions/` and are not Fisher-managed.
 
 Run `fish -c 'fishtape ~/.config/fish/tests/*.test.fish'` for custom-function regression tests. `doctor dotfiles` checks tracked Fish syntax/formatting, Bash syntax, ShellCheck, protected-file permissions, and dotfiles state.
 
-Run `python3 ~/.config/fish/tests/cleanup_test.py` for isolated navigation, SSH-agent,
-Moshi, phone mirror, and agent-wrapper regression tests. External service and agent
-commands are stubbed in a temporary PATH; the tests do not change live services or sessions.
+Run `python3 ~/.config/fish/tests/ssh_agent_test.py` for SSH-agent, navigation, Moshi, phone mirror,
+and agent-wrapper behavior. Run `python3 ~/.config/fish/tests/test_pr_report.py` for PR reporting. Both use local fixtures.
+The Fish suite above also tests how the Codex wrapper handles prompts, options, and subcommands.
 
 `secrets.fish` must be untracked and mode `0600`; `conf.d/local-secrets.fish` refuses to source it with broader permissions. Prefer authenticated CLI/keychain credentials over long-lived plaintext tokens.
 

@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 # approve-compound-bash — PreToolUse hook for Claude Code
 #
-# Auto-approves compound Bash commands (pipes, chains, subshells, etc.)
+# With explicit standalone rules, approves compound Bash commands (pipes, chains, subshells, etc.)
 # when every sub-command matches your allow list and none match your deny
 # list. Actively denies compounds containing denied segments. Falls
 # through on unknown commands for Claude Code's native prompt.
@@ -21,7 +21,7 @@
 # Registered directly under PreToolUse (matcher "Bash"), not via dispatch.sh, so
 # it keeps its own 5s timeout and the vendored layout stays untouched. It signals
 # its decision on stdout.
-# Local patch: settings and the log resolve through CLAUDE_CONFIG_DIR (else
+# Local patch: live events defer to Claude. The audit log uses CLAUDE_CONFIG_DIR (else
 # ~/.config/claude, else ~/.claude) instead of assuming the ~/.claude symlink.
 # ────────────────────────────────────────────────────────────────────────────
 
@@ -51,76 +51,21 @@ readonly LOG_FILE="$CLAUDE_DIR/hooks/logs/approve-compound.log"
 
 debug() { if $DEBUG; then printf '[approve-compound] %s\n' "$*" >&2; fi; }
 
-# Opt-in decision audit log (set APPROVE_COMPOUND_LOG=1 to enable).
-# WARNING: records full command strings, which may contain secrets
-# (e.g. `echo $TOKEN`). Off by default — enable only for a trust/audit
-# period, then unset. Logs to the shared hooks/logs/ dir.
+# Opt-in audit: callers pass only fixed decision labels.
 log_decision() {
-  [[ -n "${APPROVE_COMPOUND_LOG:-}" ]] || return 0
+  [[ "${APPROVE_COMPOUND_LOG:-}" == 1 ]] || return 0
   mkdir -p "${LOG_FILE%/*}" 2>/dev/null || return 0
-  printf '%s decision=%-20s cmd=%s\n' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:-}" >> "$LOG_FILE" 2>/dev/null || true
+  printf '%s decision=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >> "$LOG_FILE" 2>/dev/null || true
 }
 
-# Note: approve()/deny() reference main's local `command` via dynamic scope.
-approve() { log_decision approve "${command:-}"; printf '%s\n' "$ALLOW_JSON"; exit 0; }
+approve() { log_decision approve; printf '%s\n' "$ALLOW_JSON"; exit 0; }
 deny() {
-  log_decision deny "${command:-} :: $1"
+  log_decision deny
   jq -n --arg msg "$1" '{
     hookSpecificOutput: {hookEventName:"PreToolUse", permissionDecision:"deny"},
     systemMessage: $msg
   }' >&2
   exit 2
-}
-
-# ---------------------------------------------------------------------------
-# Permission loading (single pass over all settings files)
-# ---------------------------------------------------------------------------
-
-find_git_root() {
-  local toplevel git_dir git_common_dir
-  toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || return
-  git_dir=$(git rev-parse --git-dir 2>/dev/null)
-  git_common_dir=$(git rev-parse --git-common-dir 2>/dev/null)
-  if [[ "$git_dir" != "$git_common_dir" ]]; then
-    dirname "$git_common_dir"
-  else
-    printf '%s\n' "$toplevel"
-  fi
-}
-
-# Populates the caller's allowed_prefixes and denied_prefixes arrays.
-load_prefixes() {
-  local git_root
-  git_root=$(find_git_root 2>/dev/null || true)
-
-  local files=(
-    "$CLAUDE_DIR/settings.json"
-    "$CLAUDE_DIR/settings.local.json"
-  )
-  if [[ -n "$git_root" ]]; then
-    files+=("$git_root/.claude/settings.json" "$git_root/.claude/settings.local.json")
-  else
-    files+=(".claude/settings.json" ".claude/settings.local.json")
-  fi
-
-  local line
-  while IFS= read -r line; do
-    case "$line" in
-      allow:*) allowed_prefixes+=("${line#allow:}") ;;
-      deny:*)  denied_prefixes+=("${line#deny:}") ;;
-    esac
-  done < <(
-    for file in "${files[@]}"; do
-      [[ -f "$file" ]] || continue
-      debug "Reading prefixes from: $file"
-      jq -r '
-        def extract_prefix: sub("^Bash\\("; "") | sub("( \\*|\\*|:\\*)\\)$"; "") | sub("\\)$"; "");
-        (.permissions.allow[]? // empty | select(startswith("Bash(")) | "allow:" + extract_prefix),
-        (.permissions.deny[]?  // empty | select(startswith("Bash(")) | "deny:"  + extract_prefix)
-      ' "$file" 2>/dev/null || true
-    done | sort -u
-  )
 }
 
 # ---------------------------------------------------------------------------
@@ -350,11 +295,18 @@ main() {
     esac
   done
 
+  # Live PreToolUse events do not supply the effective settings. Claude
+  # resolves the launch flags and policy itself. Leave that decision to it.
+  if [[ "$mode" == hook && -z "$permissions_json" ]]; then
+    log_decision defer-to-claude
+    return 0
+  fi
+
   # Guard: dependencies
   for dep in jq shfmt; do
     if ! command -v "$dep" &>/dev/null; then
       debug "Missing $dep, falling through"
-      log_decision "skip-missing-dep" "$dep"
+      log_decision "skip-missing-dep"
       exit 0
     fi
   done
@@ -384,24 +336,20 @@ main() {
 
   debug "Command: $command"
 
-  # Load permissions (from settings files, or from --permissions/--deny for testing)
+  # Standalone matcher with explicitly supplied rules.
   local -a allowed_prefixes=() denied_prefixes=()
-  if [[ -n "$permissions_json" ]]; then
-    local line
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && allowed_prefixes+=("$line")
+  done < <(jq -r '.[] | sub("^Bash\\("; "") | sub("( \\*|\\*|:\\*)\\)$"; "") | sub("\\)$"; "")' <<< "$permissions_json" 2>/dev/null)
+  if [[ -n "$deny_json" ]]; then
     while IFS= read -r line; do
-      [[ -n "$line" ]] && allowed_prefixes+=("$line")
-    done < <(jq -r '.[] | sub("^Bash\\("; "") | sub("( \\*|\\*|:\\*)\\)$"; "") | sub("\\)$"; "")' <<< "$permissions_json" 2>/dev/null)
-    if [[ -n "$deny_json" ]]; then
-      while IFS= read -r line; do
-        [[ -n "$line" ]] && denied_prefixes+=("$line")
-      done < <(jq -r '.[] | sub("^Bash\\("; "") | sub("( \\*|\\*|:\\*)\\)$"; "") | sub("\\)$"; "")' <<< "$deny_json" 2>/dev/null)
-    fi
-  else
-    load_prefixes
+      [[ -n "$line" ]] && denied_prefixes+=("$line")
+    done < <(jq -r '.[] | sub("^Bash\\("; "") | sub("( \\*|\\*|:\\*)\\)$"; "") | sub("\\)$"; "")' <<< "$deny_json" 2>/dev/null)
   fi
   debug "Loaded ${#allowed_prefixes[@]} allow, ${#denied_prefixes[@]} deny prefixes"
   if [[ ${#allowed_prefixes[@]} -eq 0 ]]; then
-    log_decision "skip-empty-allowlist" "$command"
+    log_decision "skip-empty-allowlist"
     exit 0
   fi
 
@@ -409,7 +357,7 @@ main() {
   if ! needs_compound_parse "$command"; then
     debug "Simple command"
     is_allowed "$command" && approve
-    log_decision "fallthrough-simple" "$command"
+    log_decision "fallthrough-simple"
     exit 0
   fi
 
@@ -421,7 +369,7 @@ main() {
   # Parse failure or empty result — fall through to prompt (don't auto-approve
   # unparseable commands that may contain dangerous sub-commands)
   if [[ ${#extracted_commands[@]} -eq 0 || -z "${extracted_commands[0]}" ]]; then
-    log_decision "fallthrough-parsefail" "$command"
+    log_decision "fallthrough-parsefail"
     exit 0
   fi
 
@@ -430,7 +378,7 @@ main() {
   # Not all approved: actively deny if any segment is in the deny list,
   # otherwise fall through to Claude Code's native permission prompt.
   any_denied extracted_commands && deny "Compound command contains a denied sub-command"
-  log_decision "fallthrough-compound" "$command"
+  log_decision "fallthrough-compound"
   exit 0
 }
 

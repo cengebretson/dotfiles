@@ -24,25 +24,52 @@ echo "✓ Homebrew"
 
 # ── Dotfiles ───────────────────────────────────────────────────────────────────
 function dotfiles {
-  git --git-dir="$HOME/.dotfiles/" --work-tree="$HOME" "$@"
+  git -C "$HOME" --git-dir="$HOME/.dotfiles/" --work-tree="$HOME" "$@"
 }
 
 if [ ! -d "$HOME/.dotfiles" ]; then
   echo "Cloning dotfiles..."
   git clone --bare https://github.com/cengebretson/dotfiles.git "$HOME/.dotfiles"
+fi
+
+# A fresh bare clone has no populated index. A failed first checkout can
+# leave the clone behind, so use the index to recognize an installed checkout.
+index_entry="$(dotfiles ls-files --cached | sed -n '1p')"
+if [[ -z "$index_entry" ]]; then
   dotfiles config --local core.bare false
   dotfiles config --local core.worktree "$HOME"
   dotfiles config --local status.showUntrackedFiles no
 
-  mkdir -p "$HOME/.dotfiles-backup"
-  if dotfiles checkout; then
-    echo "✓ Dotfiles checked out"
-  else
-    echo "Backing up conflicting files to ~/.dotfiles-backup..."
-    dotfiles checkout 2>&1 | grep -E "\s+\." | awk '{print $1}' | xargs -I{} mv {} "$HOME/.dotfiles-backup/{}"
-    dotfiles checkout
-    echo "✓ Dotfiles checked out (conflicts backed up)"
-  fi
+  # Back up existing paths before checkout, including ignored files. Give
+  # each attempt its own directory so a retry cannot overwrite a prior backup.
+  dotfiles ls-tree -rz --name-only HEAD | (
+    backup=""
+    while IFS= read -r -d '' path; do
+      target="$HOME/$path"
+      parent="$path"
+      while [[ "$parent" == */* ]]; do
+        parent="${parent%/*}"
+        if [[ -L "$HOME/$parent" || ( -e "$HOME/$parent" && ! -d "$HOME/$parent" ) ]]; then
+          echo "Cannot check out $path through $HOME/$parent" >&2
+          exit 1
+        fi
+      done
+      [[ -e "$target" || -L "$target" ]] || continue
+      if [[ -d "$target" && ! -L "$target" ]]; then
+        echo "Existing directory blocks checkout of $target" >&2
+        exit 1
+      fi
+      if [[ -z "$backup" ]]; then
+        mkdir -p "$HOME/.dotfiles-backup"
+        backup="$(mktemp -d "$HOME/.dotfiles-backup/checkout.XXXXXXXX")"
+        echo "Backing up existing files to $backup"
+      fi
+      mkdir -p "$(dirname "$backup/$path")"
+      mv "$target" "$backup/$path"
+    done
+  )
+  dotfiles checkout
+  echo "✓ Dotfiles checked out"
 else
   echo "✓ Dotfiles already present"
 fi
@@ -128,7 +155,7 @@ echo "Setting file associations (macOS may prompt to confirm changes)..."
 while IFS= read -r line; do
   [[ "$line" =~ ^# || -z "$line" ]] && continue
   read -r bundle ext role <<< "$line"
-  current=$(duti -x "$ext" 2>/dev/null | awk 'NR==2')
+  current="$(duti -x "$ext" 2>/dev/null | awk 'NR == 3')" || current=""
   if [ "$current" != "$bundle" ]; then
     duti -s "$bundle" "$ext" "$role" 2>/dev/null
   fi

@@ -28,8 +28,12 @@ git_release_changelog_note() {
 	esac
 }
 
-git_release_promote_changelog() {
+git_release_promote_changelog() (
 	local version="$1" date_str="$2" tag="$3" previous_tag="$4" web="$5"
+	local tmp
+	tmp="$(mktemp ./CHANGELOG.md.XXXXXXXX)"
+	trap 'rm -f "$tmp"' EXIT
+	cp -p CHANGELOG.md "$tmp"
 	awk -v ver="$version" -v d="$date_str" -v tag="$tag" -v prev="$previous_tag" -v web="$web" '
     function link_refs() {
       print "[Unreleased]: " web "/compare/" tag "...HEAD"
@@ -57,9 +61,10 @@ git_release_promote_changelog() {
         link_refs()
       }
     }
-  ' CHANGELOG.md >CHANGELOG.md.tmp
-	mv CHANGELOG.md.tmp CHANGELOG.md
-}
+  ' CHANGELOG.md >"$tmp"
+	mv "$tmp" CHANGELOG.md
+	trap - EXIT
+)
 
 git_release_create_changelog() {
 	local version="$1" date_str="$2" tag="$3" previous_tag="$4" web="$5"

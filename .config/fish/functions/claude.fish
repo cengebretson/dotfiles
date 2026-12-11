@@ -7,7 +7,7 @@ function claude --wraps=claude --description 'Claude Code with clean tmux window
     test -n "$config_dir"; or set config_dir $HOME/.config/claude
     set -l work_settings $config_dir/work-settings.json
     set -l subcommands mcp config update doctor install migrate-installer setup-token plugin auth
-    if test -f $work_settings; and not contains -- --settings $argv; and not contains -- "$argv[1]" $subcommands
+    if test -f $work_settings; and not string match -qr -- '^--settings(=|$)' '' $argv; and not contains -- "$argv[1]" $subcommands
         set argv --settings $work_settings $argv
     end
     _agent_tmux_run claude $argv

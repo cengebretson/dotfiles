@@ -103,7 +103,10 @@ test_success_and_sanitized_remote() {
     local secret="fixture-secret" changelog
     new_repo success true "https://release-user:${secret}@example.com/acme/project.git" || return 1
 
-    run_release patch --no-fetch || fail "release should succeed"
+    printf 'CHANGELOG.md.tmp\n' >> "${REPO}/.git/info/exclude"
+    printf 'personal scratch\n' > "${REPO}/CHANGELOG.md.tmp"
+    run_release patch --no-fetch || { fail "release should succeed"; return 1; }
+    assert_eq "personal scratch" "$(<"${REPO}/CHANGELOG.md.tmp")" "existing scratch file must survive" || return 1
     assert_eq "1.2.4" "$(<"${REPO}/VERSION")" "VERSION should be bumped" || return 1
     assert_eq "v1.2.4" "$(git -C "${REPO}" tag --list 'v1.2.4')" "release tag should exist" || return 1
     changelog="$(<"${REPO}/CHANGELOG.md")"
@@ -142,6 +145,7 @@ test_release_sync_failure_preserves_tracked_changes() {
     cat > "${REPO}/.release-sync" <<'EOF'
 #!/usr/bin/env bash
 printf 'changed\n' > SYNCED
+git tag v1.2.4
 exit 42
 EOF
     chmod +x "${REPO}/.release-sync"
@@ -155,7 +159,7 @@ EOF
     assert_eq "changed" "$(<"${REPO}/SYNCED")" "release-sync changes should be preserved" || return 1
     assert_eq "1.2.4" "$(<"${REPO}/VERSION")" "VERSION change should be preserved" || return 1
     assert_contains "${LAST_OUTPUT}" "working-tree changes preserved" "failure should explain preserved changes" || return 1
-    assert_tag_absent v1.2.4 || return 1
+    assert_eq "$(git -C "${REPO}" rev-parse HEAD)" "$(git -C "${REPO}" rev-parse refs/tags/v1.2.4)" "hook-created tag must survive" || return 1
     assert_index_clean || return 1
     assert_dirty
 }

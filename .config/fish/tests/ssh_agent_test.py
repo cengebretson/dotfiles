@@ -35,6 +35,7 @@ class CleanupTests(unittest.TestCase):
                         FISH_CLEANUP_TEST_STATE=str(self.state), FISH_TEST_CONFIG=str(CONFIG),
                         SSH_AUTH_SOCK='ready-inherited', SSH_ENV=str(self.root / 'agent-env'),
                         TMUX='test-server', TMUX_ATTENTION_OWNER='outer-owner',
+                        CLAUDE_CONFIG_DIR=str(self.root / 'claude'),
                         TERM='xterm-256color')
         self.env.pop('SSH_AGENT_PID', None)
         self.env.pop('SSH_CONNECTION', None)
@@ -198,7 +199,10 @@ class CleanupTests(unittest.TestCase):
                     result = self.run_fish(code)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     payload = json.loads(result.stdout.splitlines()[0])
-                    self.assertEqual(payload, {'args': ['two words', '--flag'], 'owner': 'fixture-owner'})
+                    expected_args = ['two words', '--flag']
+                    if agent == 'codex':
+                        expected_args.insert(0, '--no-daemon')
+                    self.assertEqual(payload, {'args': expected_args, 'owner': 'fixture-owner'})
                     self.assertIn('result=23 owner=outer-owner', result.stdout)
                     self.assertIn('disowned', result.stdout)
                     tmux = self.commands('tmux')

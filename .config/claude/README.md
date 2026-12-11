@@ -32,7 +32,7 @@ Configured in `settings.json`:
 
 ## AI-Helpful CLI Tools
 
-Tool routing guidance (which tool to reach for first) lives in the Tool Routing section of [`CLAUDE.md`](CLAUDE.md); the install list is the Brewfile.
+Tool routing guidance (which tool to reach for first) lives in the [shared Tool Routing section](../agents/AGENTS.md#tool-routing); the install list is the Brewfile.
 
 ## Dependencies
 

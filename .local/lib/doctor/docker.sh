@@ -118,7 +118,7 @@ docker_doctor_require_runtime() {
 }
 
 docker_doctor_preview() {
-	local include_volumes="$1" stopped_count
+	local include_volumes="$1" stopped_containers
 
 	doctor_init 18
 	doctor_heading docker "Cleanup preview"
@@ -137,18 +137,13 @@ docker_doctor_preview() {
 	doctor_section "Reclaimable space"
 	docker system df --format 'table {{.Type}}\t{{.TotalCount}}\t{{.Active}}\t{{.Size}}\t{{.Reclaimable}}' || return
 
-	stopped_count="$(
-		docker container ls -aq \
-			--filter status=created \
-			--filter status=exited |
-			wc -l |
-			tr -d ' '
-	)" || return
+	stopped_containers="$(docker container ls -a --filter status=exited --filter status=created \
+		--format '{{.ID}}\t{{.Image}}\t{{.Status}}\t{{.Names}}')" || return
 	doctor_section "Stopped containers"
-	if [[ "$stopped_count" -eq 0 ]]; then
+	if [[ -z "$stopped_containers" ]]; then
 		doctor_line ok containers "none"
 	else
-		docker container ls -a --filter status=exited --filter status=created --format 'table {{.ID}}\t{{.Image}}\t{{.Status}}\t{{.Names}}'
+		printf 'CONTAINER ID\tIMAGE\tSTATUS\tNAMES\n%s\n' "$stopped_containers"
 	fi
 
 	doctor_section "Command"
