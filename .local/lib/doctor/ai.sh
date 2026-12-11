@@ -71,12 +71,29 @@ PY
 	}
 
 	ai_check_route() {
-		local path="$1"
-		if [[ -f "$path" ]] && grep -q 'dispatch.sh' "$path"; then
-			doctor_line ok config "$(basename "$path")"
-		else
-			doctor_line warn config "$(basename "$path") — no dispatch.sh route"
+		local path="$1" routes name target
+		if ! doctor_have jq; then
+			doctor_line warn config "jq missing; cannot check routes"
+			return
 		fi
+		if ! routes="$(jq -er '[
+			.hooks[][] | .hooks[] | .command? // empty |
+			select(contains("dispatch.sh")) |
+			(capture("dispatch\\.sh\"?\\s+(?<name>[A-Za-z0-9_-]+)(?:\\s|$)") // error("invalid dispatch route")).name
+		] | unique | .[]' "$path" 2>/dev/null)"; then
+			doctor_line fail config "$(basename "$path"): no readable dispatch routes"
+			return
+		fi
+		while IFS= read -r name; do
+			target="${path%/*}/hooks/handlers/$name"
+			if [[ -f "$target" && -x "$target" ]]; then
+				doctor_line ok "route:$name"
+			elif [[ "$name" == domain-docs && ! -e "$target" ]]; then
+				doctor_line note "route:$name" "optional machine-local handler absent"
+			else
+				doctor_line fail "route:$name" "missing or not executable"
+			fi
+		done <<< "$routes"
 	}
 
 	ai_check_shadow() {

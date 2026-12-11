@@ -5,7 +5,6 @@
 ## Claude-Specific
 
 - Invoke skills with `/name`, for example `/health-check` at the start of substantive work.
-- Claude has no GitHub MCP server configured, so GitHub work goes straight to `gh`.
 - This machine's work rules load from `rules/machine-local.md`, a symlink to the gitignored `~/.config/agents/local.md`.
 - Machine-local, untracked files may exist on some machines; check for them before assuming a setting or helper is missing:
   - `~/.config/agents/local.md`: work rules, machine-only helper commands and their setup.
