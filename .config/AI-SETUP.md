@@ -89,6 +89,13 @@ moshi-hook` to run the `serve` daemon at every login (user LaunchAgent — maint
 8. **Verify:** `doctor ai` (one report: hooks, integrations, deps, skills parity) · `/health-check`
    (Claude) · `codex doctor`.
 
+The Claude and Codex health-check skills share `~/.config/agents/health-check.md`.
+The deeper `doctor ai` audit also runs `~/.config/agents/doctor.py`. Its optional
+gitignored `~/.config/agents/doctor.local.json` lists machine-specific symlink
+targets (`links`), checkout (`repo`), external artifact directory (`artifacts`),
+instruction files (`guides`) and obsolete command names (`retired`). Paths are
+relative to the home directory. Keep credentials out of this file.
+
 ## How to add things (with the share-vs-local rule)
 
 **MCP server**

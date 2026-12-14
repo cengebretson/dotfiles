@@ -4,6 +4,8 @@ auth.json
 
 # Runtime and session data
 sessions/
+archived_sessions/
+slash_command_usage.json
 history.jsonl
 log/
 logs/

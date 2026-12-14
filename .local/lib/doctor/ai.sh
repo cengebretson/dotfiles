@@ -207,6 +207,16 @@ PY
 		if [[ "$mode" = 600 ]]; then doctor_line ok "fish secrets" "mode 600"; else doctor_line fail "fish secrets" "mode ${mode:-unknown} (expected 600)"; fi
 	fi
 
+	doctor_section "Agent configuration"
+	local report status label detail
+	if doctor_have python3 && report="$(python3 "$HOME/.config/agents/doctor.py" 2>/dev/null)"; then
+		while IFS=$'\t' read -r status label detail; do
+			doctor_line "$status" "$label" "$detail"
+		done <<<"$report"
+	else
+		doctor_line warn "agent checks" "verify Python, doctor.py and doctor.local.json"
+	fi
+
 	doctor_section "Authentication and Codex"
 	if gh auth status >/dev/null 2>&1; then
 		doctor_line ok gh "authenticated"
@@ -215,6 +225,14 @@ PY
 	else
 		doctor_line warn gh "auth status failed"
 	fi
+
+	ai_codex_list() {
+		if doctor_have timeout; then
+			timeout -k 3 15 codex "$1" list --json
+		else
+			codex "$1" list --json
+		fi
+	}
 
 	if doctor_have codex; then
 		local codex_version
@@ -225,20 +243,20 @@ PY
 			doctor_line warn codex "version unavailable"
 		fi
 
-		if doctor_have jq && codex_plugin_output="$(codex plugin list --json 2>/dev/null)" && jq -e '.installed | type == "array"' >/dev/null 2>&1 <<<"$codex_plugin_output"; then
+		if doctor_have jq && codex_plugin_output="$(ai_codex_list plugin 2>/dev/null)" && jq -e '.installed | type == "array"' >/dev/null 2>&1 <<<"$codex_plugin_output"; then
 			codex_plugin_status=0
 			plugins_enabled="$(jq -r '.installed[]? | select(.installed and .enabled) | .name' <<<"$codex_plugin_output")"
 			plugins_disabled="$(jq -r '.installed[]? | select(.installed and (.enabled | not)) | .name' <<<"$codex_plugin_output")"
 			doctor_line ok codex-plugins "list ok"
 		else
-			doctor_line warn codex-plugins "list failed"
+			doctor_line warn codex-plugins "list failed or timed out"
 		fi
-		if doctor_have jq && codex_mcp_output="$(codex mcp list --json 2>/dev/null)" && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$codex_mcp_output"; then
+		if doctor_have jq && codex_mcp_output="$(ai_codex_list mcp 2>/dev/null)" && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$codex_mcp_output"; then
 			codex_mcp_status=0
 			mcp_seen="$(jq -r '.[]? | select(.enabled) | .name' <<<"$codex_mcp_output")"
 			doctor_line ok codex-mcp "list ok"
 		else
-			doctor_line warn codex-mcp "list failed"
+			doctor_line warn codex-mcp "list failed or timed out"
 		fi
 	fi
 
