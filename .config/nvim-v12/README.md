@@ -1,12 +1,12 @@
 # nvim-v12
 
-A Neovim 0.12 config built around the native **`vim.pack`** plugin manager — no lazy.nvim, no packer. The name reflects tight coupling to 0.12's new APIs.
+A Neovim 0.13 config built around the native **`vim.pack`** plugin manager.
 
 Activated via `NVIM_APPNAME=nvim-v12`, exported in the fish config (`set -gx NVIM_APPNAME nvim-v12` in `~/.config/fish/config.fish`).
 
 ## Requirements
 
-- Neovim 0.12+
+- Neovim 0.13+
 - `cargo` on PATH (for the `blink.cmp` Rust build step)
 - `fish_indent` (bundled with Fish)
 - A Nerd Font terminal
@@ -17,17 +17,18 @@ Plugins are declared in `lua/plugins/init.lua` via `vim.pack.add()` and pinned p
 
 | Command | Key | Action |
 |---------|-----|--------|
-| `:Pack sync` | `<leader>ps` | Fetch + review/apply updates (`:write` applies, `:quit` discards) |
-| `:Pack outdated` | `<leader>po` | Same native preview, just to see what's outdated |
-| `:Pack status` | `<leader>pt` | List installed plugins + revisions (floating window) |
+| `:packupdate` | `<leader>ps`, `<leader>po` | Fetch + review/apply updates (`:write` applies, `:quit` discards) |
+| `:Pack status` | `<leader>pt` | Show installed revisions and locally known pending updates |
 | `:Pack clean` | `<leader>pr` | Remove orphaned plugins (with confirmation) |
 
 ## Notable Features
 
-- **Dashboard** — random image from `assets/` each launch (Uncle Iroh paintings), rendered inline via the Kitty/iTerm protocol (snacks.image) at 1.5× fit-to-columns. Auto-hides/restores around the `:Pack sync` screen.
+- **Multicursors** — toggle with `Q`, clear with `<leader>mc`, and restore with `gQ`. `Ctrl-L` moves to the right split.
+
+- **Dashboard** — random image from `assets/` each launch (Uncle Iroh paintings), rendered inline via the Kitty/iTerm protocol (snacks.image) at 1.5× fit-to-columns. Auto-hides/restores around the `:packupdate` screen.
 - **Custom statuscolumn** (`options.lua`) — bold absolute number on the current line, relative numbers elsewhere, snacks sign/fold integration.
 - **System clipboard by default** — `clipboard=unnamedplus`. `d`/`D` go to the black-hole register so deletes don't clobber the clipboard; use `<leader>d` to delete *to* it.
-- **Treesitter incremental selection** — `<CR>`/`<BS>` to grow/shrink the selection, no plugin (uses `vim.treesitter`).
+- **Treesitter incremental selection** — `<CR>`/`<BS>` to grow/shrink the selection, using native Tree-sitter nodes. Backspace at a leaf exits Visual mode.
 - **Claude Code tmux integration** — send code to a Claude pane in the same tmux session; see [Claude keymaps](#claude-code). Disable the bell with `vim.g.claude_bell = false`.
 - **Comment-header dividers** — `<leader>ch` inserts a commented `── Header ─────` rule padded to 80 cols, using the buffer's commentstring.
 - **LSP status in statusline** — lualine `y` section shows live `vim.lsp.status()` progress, then active client names. Native `LspProgress` autocmd, no plugin.

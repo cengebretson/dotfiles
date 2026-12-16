@@ -25,9 +25,10 @@ function _test_tmux_codex
     codex $argv
 end
 
-@test "literal review prompt stays interactive" (_test_tmux_codex -- review) = 'codex|--no-daemon|--|review'
+@test "literal review prompt stays interactive" (_test_tmux_codex -- review) = 'codex|--no-daemon|--disable|tui_workspace|--|review'
 @test "exec alias keeps native arguments" (_test_tmux_codex e hello) = 'codex|e|hello'
-@test "model value is not a subcommand" (_test_tmux_codex -m review hello) = 'codex|--no-daemon|-m|review|hello'
+@test "model value is not a subcommand" (_test_tmux_codex -m review hello) = 'codex|--no-daemon|--disable|tui_workspace|-m|review|hello'
 @test "review after a profile is a subcommand" (_test_tmux_codex --profile work review) = 'codex|--profile|work|review'
 @test "remote resume stays remote" (_test_tmux_codex resume --remote=server) = 'codex|resume|--remote=server'
-@test "multiple image values are not subcommands" (_test_tmux_codex -i pic review) = 'codex|--no-daemon|-i|pic|review'
+@test "multiple image values are not subcommands" (_test_tmux_codex -i pic review) = 'codex|--no-daemon|--disable|tui_workspace|-i|pic|review'
+@test "plain prompt hides the sidebar" (_test_tmux_codex hello) = 'codex|--no-daemon|--disable|tui_workspace|hello'

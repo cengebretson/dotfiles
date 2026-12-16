@@ -183,24 +183,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" context-mode-cache-heal >/dev/null 2>&1"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" moshi",
             "async": true
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" domain-docs"
           }
         ]
       }
@@ -280,34 +264,9 @@
     "filesystem": {
       "allowWrite": [
         "/tmp",
-        "/private/tmp",
-        "~/.semgrep",
-        "~/.cache",
-        "~/.npm"
+        "/private/tmp"
       ]
-    },
-    "network": {
-      "allowedDomains": [
-        "api.github.com",
-        "github.com",
-        "uploads.github.com",
-        "ssh.github.com",
-        "*.githubusercontent.com",
-        "npm.pkg.github.com",
-        "registry.npmjs.org",
-        "pypi.org",
-        "files.pythonhosted.org"
-      ],
-      "allowUnixSockets": [
-        "~/.orbstack/run/docker.sock"
-      ],
-      "allowLocalBinding": true
-    },
-    "enableWeakerNetworkIsolation": true,
-    "excludedCommands": [
-      "tmux-attention",
-      "orb *"
-    ]
+    }
   },
   "feedbackDrafts": "off",
   "spinnerTipsEnabled": false,
