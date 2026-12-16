@@ -6,8 +6,9 @@
 #   prompt-clear                turn-start (clear the marker, show the project)
 #   agent-turn-active           turn-active (restore a missing active turn)
 #   agent-turn-stop             turn-done (response ready)
-#   notification                input (permission or idle prompt)
-#   permission-request-notify   input (Codex permission request)
+#   notification                Claude permission prompt
+#   permission-finished         retire a resolved permission prompt
+#   permission-request-notify   Codex permission request
 #   stop-failure                blocked (the turn ended on an API error)
 set -u
 script="${TMUX_ATTENTION_CLI:-$HOME/.local/bin/tmux-attention}"
@@ -18,14 +19,17 @@ case "$0" in
 	*) agent=claude ;;
 esac
 
+exec >/dev/null 2>&1
 case "${0##*/}" in
-	prompt-clear) exec "$script" turn-start >/dev/null 2>&1 ;;
-	agent-turn-active) exec "$script" turn-active >/dev/null 2>&1 ;;
-	agent-turn-stop) exec "$script" turn-done --source "$agent" --reason response_ready >/dev/null 2>&1 ;;
-	notification | permission-request-notify) exec "$script" input >/dev/null 2>&1 ;;
-	stop-failure) exec "$script" blocked >/dev/null 2>&1 ;;
-	*)
-		printf 'tmux-attention-event: unknown event name: %s\n' "${0##*/}" >&2
-		exit 1
-		;;
+	prompt-clear) exec "$script" turn-start ;;
+	agent-turn-active) exec "$script" turn-active --source "$agent" ;;
+	agent-turn-stop) exec "$script" turn-done --source "$agent" --reason response_ready ;;
+	notification)
+		# Existing Claude sessions may still use the previous idle matcher.
+		if jq -e '.notification_type == "idle_prompt"'; then exit 0; fi
+		exec "$script" permission-request --source claude ;;
+	permission-request-notify) exec "$script" permission-request --source codex ;;
+	permission-finished) exec "$script" permission-finished --source "$agent" ;;
+	stop-failure) exec "$script" blocked ;;
+	*) exit 1 ;;
 esac

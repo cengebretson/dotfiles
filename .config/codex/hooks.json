@@ -11,6 +11,17 @@
         "matcher": ".*"
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "command": "\"$HOME/.config/codex/hooks/dispatch.sh\" permission-finished",
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "hooks": [

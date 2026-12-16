@@ -79,7 +79,7 @@
   "hooks": {
     "Notification": [
       {
-        "matcher": "permission_prompt|idle_prompt",
+        "matcher": "permission_prompt",
         "hooks": [
           {
             "type": "command",
@@ -100,6 +100,15 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" permission-finished"
+          }
+        ]
+      },
       {
         "matcher": "Edit|Write|NotebookEdit|Read|Glob|Grep|WebFetch|WebSearch|Task|Agent|Bash",
         "hooks": [
