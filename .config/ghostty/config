@@ -3,6 +3,9 @@ font-size = 16
 #font-family = "Iosevka Light"
 font-family = "JetBrainsMono Nerd Font"
 font-style = "ExtraLight"
+# Orbit Symbols and Orby use separate private glyph ranges.
+font-codepoint-map = U+F5000-U+F502F=Orbit Symbols
+font-codepoint-map = U+F5100-U+F51D1=Orbit Symbols 2.1
 adjust-cell-height = 17
 bold-is-bright = true
 

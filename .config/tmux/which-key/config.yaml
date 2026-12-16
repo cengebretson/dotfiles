@@ -35,6 +35,12 @@ items:
   - name: Run
     key: space
     command: command-prompt
+  - name: Attention inbox
+    key: i
+    command: 'run-shell "~/.config/tmux/plugins/tmux-fzf-jump/select_pane.sh --view attention"'
+  - name: Attention history
+    key: h
+    command: 'display-popup -T "Attention history (Esc to close)" -w 90% -h 60% "tmux-attention why --target #{pane_id}"'
   - name: Last window
     key: tab
     command: last-window
