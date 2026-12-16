@@ -5,7 +5,7 @@ font-family = "JetBrainsMono Nerd Font"
 font-style = "ExtraLight"
 # Orbit Symbols and Orby use separate private glyph ranges.
 font-codepoint-map = U+F5000-U+F502F=Orbit Symbols
-font-codepoint-map = U+F5100-U+F51E3=Orbit Symbols 2.3
+font-codepoint-map = U+F5100-U+F51EE=Orbit Symbols 2.4
 adjust-cell-height = 17
 bold-is-bright = true
 
