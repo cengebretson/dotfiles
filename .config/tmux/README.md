@@ -7,7 +7,7 @@ A customized tmux setup built around [Catppuccin](https://github.com/catppuccin/
 | Key | Action |
 |-----|--------|
 | `C-Space` | Prefix |
-| `prefix + j` | Pane/window switcher (fzf popup) |
+| `prefix + j` | Orbit Workspace |
 | `prefix + r` | Reload config |
 | `prefix + \|` | Split horizontal (current path) |
 | `prefix + -` | Split vertical (current path) |
@@ -20,7 +20,7 @@ A customized tmux setup built around [Catppuccin](https://github.com/catppuccin/
 | `Shift + Option + h/l` | Previous / next session |
 | `Ctrl + h/j/k/l` | Navigate panes (vim-tmux-navigator) |
 | `C-k` | Which-key menu (also `prefix + Space`) |
-| `Option + j` / `Option + J` | fzf-jump: all panes / attention queue (also `prefix + j`) |
+| `Option + j` / `Option + J` | Orbit Workspace / Inbox (also click / Option-click the session badge) |
 | `prefix + F` | orc: attach to the ticket needing attention (see below) |
 
 Copy mode uses vi keys — `v` to select, `C-v` for rectangle, `y` to yank to system clipboard, `Escape` to exit. A `󰆏 COPY` indicator appears in the status bar while in copy mode. Search match highlights use Catppuccin mauve.
@@ -70,13 +70,13 @@ Two clients on one tmux session share the current window and shrink to the small
 > **Single threshold:** "narrow = phone" is defined once in `tmux.conf` as the `@phone_max_cols` option (currently `80`). Both this mirror logic (`phone_autoview.sh` reads the option, falling back to 80) and the responsive status bar (appearance2) read the same value, so there is no width band that gets phone chrome while still clobbering the laptop's view.
 
 - **`scripts/phone_autoview.sh`** runs on both `client-attached` and `client-session-changed`. When a narrow client (terminal width under `@phone_max_cols`) lands on a real session, it is switched onto a grouped `phone-<session>` mirror that shares the windows but keeps its own size. The window the client landed on is preserved in the mirror.
-- **`client-session-changed`** is what makes jumping safe: picking a session from fzf-jump fires it, so the phone is bounced onto the mirror instead of sitting directly on the real session (which would clobber the laptop).
+- **`client-session-changed`** is what makes jumping safe: picking a session from Orbit fires it, so the phone is bounced onto the mirror instead of sitting directly on the real session (which would clobber the laptop).
 - **`scripts/phone_autoview_cleanup.sh`** runs on `client-detached` and reaps any `phone-*` mirror with no clients, so the mirrors are ephemeral.
 - Hooks append (`set-hook -ga`) and a `@phone_autoview_installed` guard prevents duplicate registration on reload, while preserving the tmux-attention hooks. Wide clients (the laptop) are never touched.
 
 ### Jumping from the phone
 
-- fzf-jump (tap the status-left `󰐱` area, or `prefix + j` / `M-j`) shows your **normal** session names; the `phone-*` mirrors are hidden via `@fzf_pane_switch_exclude-sessions "phone-*"` (the plugin filter is generic; the value is set in `tmux.conf`).
+- Orbit reads `@fzf_pane_switch_exclude-sessions "phone-*"` to hide phone mirrors. This option works without the old plugin.
 - Selecting a session or window switches the phone there, and the `client-session-changed` hook immediately bounces it onto that session's mirror, so you always land on the iPhone-sized view.
 
 ### Responsive status bar (appearance2)
@@ -117,7 +117,7 @@ Helper scripts live in `scripts/`:
 - `catppuccin/tmux` — theme framework
 - `christoomey/vim-tmux-navigator` — seamless pane/split navigation with Neovim
 - `cengebretson/tmux-which-key` — which-key menu
-- `cengebretson/tmux-fzf-jump` — fzf session/window/pane switcher (`prefix + j`), shows attention states and activity markers
+- [tmux-orbit](https://github.com/cengebretson/tmux-orbit) runs separately from TPM. Install its binary at `~/.local/bin/tmux-orbit` for keyboard, mouse and which-key navigation.
 - `cengebretson/tmux-attention` — per-window agent attention marker (`@agent_attention` state + tab icon); see `attention-marker.md`
 - `cengebretson/tmux-moshi` — Moshi daemon indicator/toggle for the status bar (see the Moshi section)
 
@@ -131,18 +131,18 @@ The menu is rebuilt from that YAML on every TPM init. Validate edits before relo
 python3 ~/.config/tmux/plugins/tmux-which-key/plugin/build.py --validate ~/.config/tmux/which-key/config.yaml
 ```
 
-### orc focus vs the fzf-jump attention queue
+### orc focus vs the Orbit attention queue
 
 `prefix + F` and `Option + J` sound alike and are not redundant:
 
 | | scope | needs |
 |---|---|---|
-| `Option + J` | every pane on the tmux server | nothing |
+| `Option + J` | requests across the server | Orbit and tmux-attention |
 | `prefix + F` | orc-managed sessions, ranked by workflow priority | `orc` on PATH, `ORC_WORKSPACE`, an `orc.yaml` |
 
 `Option + J` answers "which agent needs me" and stays the reflex key — it is
 prefix-less for that reason. `prefix + F` answers the narrower "which *ticket*
-needs me", which fzf-jump cannot, since it knows nothing about orc's stage
+needs me", which Orbit cannot, since it knows nothing about orc's stage
 priorities.
 
 None of orc's prerequisites are set up today, so `scripts/orc_focus.sh` reports
