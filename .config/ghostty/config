@@ -4,7 +4,7 @@ font-size = 16
 font-family = "JetBrainsMono Nerd Font"
 font-style = "ExtraLight"
 # Orbit Symbols 3.0 includes Slate's compact caps and floating underline.
-font-codepoint-map = U+F5000-U+F502F,U+F5100-U+F51FC,U+F5700-U+F5705,U+E0B9,U+E0BB,U+E0BD,U+E0BF=Orbit Symbols 3.0
+font-codepoint-map = U+F5000-U+F502F,U+F5100-U+F51FC,U+F5700-U+F5705,U+F5800-U+F586F,U+E0B9,U+E0BB,U+E0BD,U+E0BF=Orbit Symbols 3.0
 adjust-cell-height = 17
 bold-is-bright = true
 
