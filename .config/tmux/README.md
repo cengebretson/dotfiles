@@ -117,7 +117,7 @@ Helper scripts live in `scripts/`:
 - `catppuccin/tmux` — theme framework
 - `christoomey/vim-tmux-navigator` — seamless pane/split navigation with Neovim
 - `cengebretson/tmux-which-key` — which-key menu
-- [tmux-orbit](https://github.com/cengebretson/tmux-orbit) runs separately from TPM. Install its binary at `~/.local/bin/tmux-orbit` for keyboard, mouse and which-key navigation.
+- [tmux-orbit](https://github.com/cengebretson/tmux-orbit) — TPM installs the launcher for keyboard, mouse and which-key navigation. First launch builds a versioned binary with Go 1.26.3+ on the tmux server’s PATH. For a prebuilt release, follow the Orbit README.
 - `cengebretson/tmux-attention` — per-window agent attention marker (`@agent_attention` state + tab icon); see `attention-marker.md`
 - `cengebretson/tmux-moshi` — Moshi daemon indicator/toggle for the status bar (see the Moshi section)
 
