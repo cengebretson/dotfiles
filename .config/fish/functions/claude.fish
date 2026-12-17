@@ -10,5 +10,8 @@ function claude --wraps=claude --description 'Claude Code with clean tmux window
     if test -f $work_settings; and not string match -qr -- '^--settings(=|$)' '' $argv; and not contains -- "$argv[1]" $subcommands
         set argv --settings $work_settings $argv
     end
+    # Claude rounds colors to the 256-color palette inside tmux unless told otherwise, so the statusline
+    # and theme would not match the tmux header.
+    set -lx CLAUDE_CODE_TMUX_TRUECOLOR 1
     _agent_tmux_run claude $argv
 end
