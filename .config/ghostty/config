@@ -3,17 +3,8 @@ font-size = 16
 #font-family = "Iosevka Light"
 font-family = "JetBrainsMono Nerd Font"
 font-style = "ExtraLight"
-# Orbit Symbols and Orby use separate private glyph ranges.
-font-codepoint-map = U+F5000-U+F502F=Orbit Symbols
-font-codepoint-map = U+F5100-U+F51EE=Orbit Symbols 2.5
-# Optional shallow tmux corners on the two redundant Powerline slash slots.
-font-codepoint-map = U+E0BD=Orbit Caps
-font-codepoint-map = U+E0BF=Orbit Caps
-font-codepoint-map = U+F5700-U+F5703=Orbit Underline
-# Compact active tabs and matching underline ends.
-font-codepoint-map = U+E0B9=Orbit Compact
-font-codepoint-map = U+E0BB=Orbit Compact
-font-codepoint-map = U+F5704-U+F5705=Orbit Compact
+# Orbit Symbols 3.0 includes Slate's compact caps and floating underline.
+font-codepoint-map = U+F5000-U+F502F,U+F5100-U+F51EE,U+F5700-U+F5705,U+E0B9,U+E0BB,U+E0BD,U+E0BF=Orbit Symbols 3.0
 adjust-cell-height = 17
 bold-is-bright = true
 

@@ -81,7 +81,7 @@ Two clients on one tmux session share the current window and shrink to the small
 
 ### Responsive status bar (appearance2)
 
-With Orbit Underline installed (`scripts/install-font.sh --caps` in tmux-orbit)
+With Orbit Symbols 3.0 installed (`scripts/install-font.sh --caps` in tmux-orbit)
 and the Ghostty font mapping loaded, the Orbit Slate preset (`font/v2/slate.conf` and `font/v2/underline.conf`) uses a second
 status row in place of the blank top pane border. The selected window gets
 a rounded peach underline with a one-cell gap on each side. A window change
