@@ -8,6 +8,8 @@ A customized tmux setup built around [Catppuccin](https://github.com/catppuccin/
 |-----|--------|
 | `C-Space` | Prefix |
 | `prefix + j` | Orbit Workspace |
+| `prefix + O` | Orbit Overview |
+| `Option + n` / `Shift + Option + n` | Next waiting request / Jump back |
 | `prefix + r` | Reload config |
 | `prefix + \|` | Split horizontal (current path) |
 | `prefix + -` | Split vertical (current path) |
@@ -81,7 +83,13 @@ Two clients on one tmux session share the current window and shrink to the small
 
 ### Responsive status bar (appearance2)
 
-With Orbit Symbols 3.0 installed (`scripts/install-font.sh --caps` in tmux-orbit)
+TPM loads Orbit before Attention. Orbit installs Orbit Symbols 3.0 with
+`@orbit-install-font on`. Attention reads `@tmux_attention_icon_set auto`
+and selects the complete icon set on reload. Check the live result with
+`tmux show-options -gqv @tmux_attention_icon_set_resolved`. Orbit's popup,
+number badges and header are separate from Attention's state icons.
+
+With Orbit Symbols 3.0 installed
 and the Ghostty font mapping loaded, the Orbit Slate preset (`font/v2/slate.conf` and `font/v2/underline.conf`) uses a second
 status row in place of the blank top pane border. The selected window gets
 a rounded peach underline with a one-cell gap on each side. A window change
@@ -118,14 +126,17 @@ Helper scripts live in `scripts/`:
 - `christoomey/vim-tmux-navigator` — seamless pane/split navigation with Neovim
 - `cengebretson/tmux-which-key` — which-key menu
 - [tmux-orbit](https://github.com/cengebretson/tmux-orbit) — TPM installs the plugin, which downloads and verifies a versioned executable and installs Orbit Symbols via `@orbit-install-font on`. Use `prefix + I` to install or `prefix + U` to update, then reload tmux. Restart Ghostty once after the first font installation.
-- `cengebretson/tmux-attention` — per-window agent attention marker (`@agent_attention` state + tab icon); see `attention-marker.md`
+- `cengebretson/tmux-attention` — pane requests, derived window markers, history and icons. See [Attention markers](attention-marker.md).
 - `cengebretson/tmux-moshi` — Moshi daemon indicator/toggle for the status bar (see the Moshi section)
 
 ### which-key config lives outside the plugin directory
 
 `@tmux-which-key-xdg-enable` is on, with `@tmux-which-key-xdg-plugin-path` set to `tmux/which-key`, so the menu definition is read from **`~/.config/tmux/which-key/config.yaml`** (tracked in dotfiles) rather than from inside the TPM-managed plugin directory, where a plugin update or fresh clone would discard it. The generated init script lands in `~/.local/share/tmux/which-key/init.tmux` and is not tracked. Both options must stay **above** the `run '…/tpm/tpm'` line — they are read as the plugin loads.
 
-The menu is rebuilt from that YAML on every TPM init. Validate edits before reloading:
+The menu rebuilds when its YAML or builder changes, or the generated file is missing.
+The Attention inbox entry calls the TPM Orbit launcher with `--inbox` and the
+invoking client name. Validate edits with a Python interpreter that has PyYAML,
+then reload with `prefix + r`.
 
 ```sh
 python3 ~/.config/tmux/plugins/tmux-which-key/plugin/build.py --validate ~/.config/tmux/which-key/config.yaml
