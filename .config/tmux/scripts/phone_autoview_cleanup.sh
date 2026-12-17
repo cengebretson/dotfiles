@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # client-detached hook handler: reap any "phone-*" grouped mirror that no longer
 # has a client attached, so the mirrors are ephemeral (they exist only while the
-# phone is connected) and never clutter the solo laptop workflow or fzf-jump.
+# phone is connected) and never clutter the solo laptop workflow or Orbit.
 #
 # Sweeps all sessions rather than trusting the detaching client's identity (which
 # is unreliable at detach time). Killing a grouped session does not affect the

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # client-attached / client-session-changed hook handler: when a NARROW client
 # (the phone) lands on a normal session, by attaching OR by switching/jumping to
-# it (e.g. picking it from fzf-jump), transparently move it onto a grouped
+# it (e.g. picking it from Orbit), transparently move it onto a grouped
 # "phone-<session>" mirror so it shares the windows but keeps its own size, never
 # reshaping the laptop's view of that session. Wide clients (the laptop) are left
 # alone. The window the client landed on is preserved in the mirror.
