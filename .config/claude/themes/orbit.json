@@ -1,0 +1,12 @@
+{
+  "name": "Orbit",
+  "base": "dark-ansi",
+  "overrides": {
+    "promptBorder": "#856361",
+    "promptBorderShimmer": "#fab387",
+    "warning": "#fab387",
+    "warningShimmer": "#f5e0dc",
+    "autoAccept": "#cba6f7",
+    "planMode": "#94e2d5"
+  }
+}

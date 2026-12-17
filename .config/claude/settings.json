@@ -265,7 +265,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.config/claude/statusline.sh",
+    "command": "bash ~/.config/claude/statusline-orbit.sh",
     "hideVimModeIndicator": true
   },
   "enabledPlugins": {
@@ -323,7 +323,7 @@
   "effortLevel": "medium",
   "tui": "fullscreen",
   "showThinkingSummaries": false,
-  "theme": "dark-ansi",
+  "theme": "custom:orbit",
   "editorMode": "vim",
   "verbose": false,
   "autoCompactEnabled": true,

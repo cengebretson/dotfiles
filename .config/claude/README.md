@@ -7,28 +7,36 @@ Personal Claude Code setup with a custom statusline and vim mode integration.
 
 ## Statusline
 
-`statusline.sh` is a custom status bar script driven by JSON piped from Claude Code. All colors use the Catppuccin Mocha palette.
+`statusline-orbit.sh` matches the tmux-orbit header: tinted pills, thin dividers and Orbit Symbols icons in Catppuccin
+Mocha. Preview its states with `bash ~/.config/claude/statusline-orbit.sh --demo [width]`.
 
-Segments left to right:
+| Side  | Segment  | Description                                                                          |
+| ----- | -------- | ------------------------------------------------------------------------------------ |
+| Left  | Vim mode | Pointer (normal, blue), pencil (insert, green), marquee or row (visual, yellow)      |
+| Left  | Worktree | Tree icon and name, only in a linked worktree                                        |
+| Left  | Branch   | Branch and uncommitted file count                                                    |
+| Left  | PR       | Number and review state, when the branch has an open PR                              |
+| Right | Model    | Active Claude model                                                                  |
+| Right | Effort   | Signal bars, only when it differs from `STATUSLINE_USUAL_EFFORT` (default `medium`)  |
+| Right | Context  | Meter from `STATUSLINE_CONTEXT_FROM` (default 50%): yellow, peach at 75%, red at 90% |
 
-| Segment                      | Description                                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `N` / `I` / `V` / `VL`       | Vim mode — blue (normal), green (insert), yellow (visual)                                                           |
-| ` main ±3` (git branch icon) | Git branch and uncommitted file count                                                                               |
-| ` sonnet-4-6` (claude icon)  | Active Claude model                                                                                                 |
-| ` ▪▪▪` (effort icon)         | Effort level with dot count — dimmed (low ▪) → yellow (medium ▪▪) → peach (high ▪▪▪ / xhigh ▪▪▪▪) → red (max ▪▪▪▪▪) |
-| `⚡`                         | Fast mode active                                                                                                    |
-| `▪▪▪▫▫▫▫▫▫▫ 30%`             | Context window usage (10-segment bar) — overlay (0–49%) → yellow (50%) → peach (75%) → red (90%)                    |
+Narrow panes shorten the meter, then drop effort, model and PR. A vim mode switch draws saved git values and refreshes
+them in the background, because `git status` is slow in large repositories.
+
+`themes/orbit.json` is the matching theme, selected as `custom:orbit`. It sets the prompt lines to the tmux rule color
+and the permission modes to Orbit colors.
 
 Configured in `settings.json`:
 
 ```json
 "statusLine": {
   "type": "command",
-  "command": "~/.config/claude/statusline.sh",
+  "command": "bash ~/.config/claude/statusline-orbit.sh",
   "hideVimModeIndicator": true
 }
 ```
+
+The earlier `statusline.sh` needs only a Nerd Font. Point `command` at it on machines without Orbit Symbols.
 
 ## AI-Helpful CLI Tools
 
@@ -37,7 +45,8 @@ Tool routing guidance (which tool to reach for first) lives in the [shared Tool 
 ## Dependencies
 
 - `tmux` — required for popup features
-- Nerd Fonts — required for all icons in the statusline
+- Orbit Symbols 3.007 or later, installed by tmux-orbit, and its Ghostty mapping — required for the statusline icons
+- `jq` — required by the statusline
 
 ## File Structure
 
@@ -45,7 +54,9 @@ Tool routing guidance (which tool to reach for first) lives in the [shared Tool 
 ~/.config/claude/
 ├── CLAUDE.md                       # imports ../agents/AGENTS.md plus Claude-only rules (setup lives in ../AI-SETUP.md)
 ├── settings.json                   # theme, vim mode, statusline, hooks, permissions, autoMode, sandbox, plugins
-├── statusline.sh                   # custom status bar script
+├── statusline-orbit.sh             # status bar script styled after tmux-orbit
+├── statusline.sh                   # earlier status bar script, Nerd Font only
+├── themes/orbit.json               # matching color theme
 ├── hooks/
 │   ├── dispatch.sh -> ../../../.local/bin/ai-hook-dispatch   # symlink to shared dispatcher
 │   ├── handlers/                   # per-event executables
