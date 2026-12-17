@@ -1,5 +1,7 @@
 vim.o.number = true
 vim.o.relativenumber = true
+vim.o.scrolloff = 4
+vim.o.scrolloffpad = 1
 vim.o.clipboard = "unnamedplus"
 vim.o.timeoutlen = 300
 vim.o.winborder = "rounded"
@@ -7,7 +9,7 @@ vim.o.winborder = "rounded"
 -- Treesitter-based folding (fold queries already ship via tree-sitter-manager).
 -- Buffers without a parser fall back to no folds gracefully.
 vim.o.foldmethod = "expr"
-vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.o.foldexpr = vim.treesitter.foldexpr
 vim.o.foldtext = ""
 vim.o.foldlevel = 99 -- open files unfolded; fold on demand with za/zM
 vim.o.foldlevelstart = 99
@@ -66,10 +68,10 @@ end
 
 vim.o.statuscolumn = "%{%v:lua._statuscolumn()%}"
 
--- Highlight on yank
-vim.api.nvim_create_autocmd("TextYankPost", {
+-- Highlight yanked and pasted text
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
 	callback = function()
-		vim.hl.on_yank({ higroup = "IncSearch", timeout = 150 })
+		vim.hl.hl_op({ higroup = "IncSearch", timeout = 150 })
 	end,
 })
 

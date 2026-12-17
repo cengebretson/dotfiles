@@ -192,14 +192,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" context-mode-cache-heal >/dev/null 2>&1"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" moshi",
             "async": true
           }

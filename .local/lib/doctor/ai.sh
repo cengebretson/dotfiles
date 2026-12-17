@@ -193,7 +193,9 @@ PY
 	if doctor_have moshi-hook || [[ -x /opt/homebrew/bin/moshi-hook ]]; then doctor_line ok moshi-hook; else doctor_line note moshi-hook "optional; Moshi handlers skip"; fi
 	doctor_check_executable "$claude_dir/hooks/format-on-edit.sh" format-on-edit
 	doctor_check_executable "$claude_dir/hooks/approve-compound-bash.sh" approve-compound-bash
-	if [[ -f "$claude_dir/hooks/context-mode-cache-heal.mjs" ]]; then doctor_line ok context-mode-cache-heal; else doctor_line warn context-mode-cache-heal "heal handler skips"; fi
+	if jq -e 'any(.hooks[]?[]?.hooks[]?.command? | strings; contains("context-mode-cache-heal.mjs"))' "$claude_dir/settings.json" >/dev/null 2>&1; then
+		if [[ -f "$claude_dir/hooks/context-mode-cache-heal.mjs" ]]; then doctor_line ok context-mode-cache-heal; else doctor_line warn context-mode-cache-heal "heal handler skips"; fi
+	fi
 	if [[ -x /opt/homebrew/bin/bash || -x /usr/local/bin/bash ]]; then doctor_line ok modern-bash; else doctor_line warn modern-bash "approve hook needs Bash 4.3+"; fi
 
 	doctor_section "Config syntax"

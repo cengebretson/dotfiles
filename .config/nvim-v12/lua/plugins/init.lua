@@ -89,7 +89,7 @@ end
 
 -- :Pack status — installed plugins in a floating window (falls back to notify)
 local function pack_status()
-	local installed = vim.pack.get()
+	local installed = vim.pack.get(nil, { offline = true })
 	table.sort(installed, function(a, b)
 		return a.spec.name < b.spec.name
 	end)
@@ -97,7 +97,11 @@ local function pack_status()
 	local lines = {}
 	for _, p in ipairs(installed) do
 		local tag = declared[p.spec.name] and "" or "  ● orphan"
-		table.insert(lines, ("  %-30s %s%s"):format(p.spec.name, (p.rev or ""):sub(1, 7), tag))
+		local revision = p.rev:sub(1, 7)
+		if p.rev_to and p.rev_to ~= p.rev then
+			revision = revision .. " → " .. p.rev_to:sub(1, 7)
+		end
+		table.insert(lines, ("  %-30s %s%s"):format(p.spec.name, revision, tag))
 	end
 	table.insert(lines, "")
 	table.insert(lines, "  install: " .. pack_install_path)
@@ -140,10 +144,7 @@ end
 vim.api.nvim_create_user_command("Pack", function(opts)
 	local action = opts.fargs[1]
 	if action == "sync" or action == "update" or action == "outdated" then
-		-- vim.pack.update() fetches and opens a confirmation buffer listing exactly
-		-- what's outdated per-plugin (changelog), pin/lockfile-aware. :write applies,
-		-- :quit discards — so it doubles as a non-destructive "what's outdated" view.
-		vim.pack.update()
+		vim.cmd.packupdate() -- Compatibility with existing :Pack update aliases.
 	elseif action == "status" then
 		pack_status()
 	elseif action == "clean" or action == "remove" then
