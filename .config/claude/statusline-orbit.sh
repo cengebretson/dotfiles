@@ -117,32 +117,64 @@ fg red f38ba8
 fg mauve cba6f7
 reset=$'\033[0m'
 
+# Orbit Symbols where the font is installed, Nerd Font icons where it is not.
+# The check sees the machine Claude runs on, not the terminal's: over SSH, set
+# STATUSLINE_ICONS to orbit or nerd.
+icons="${STATUSLINE_ICONS:-}"
+if [[ -z "$icons" ]]; then
+    icons=nerd
+    for dir in "$HOME/Library/Fonts" "${XDG_DATA_HOME:-$HOME/.local/share}/fonts"; do
+        [[ -e "$dir/OrbitSymbols3-Regular.ttf" ]] && icons=orbit
+    done
+fi
+
 # Glyphs as UTF-8 bytes, so editors and macOS bash 3.2 cannot mangle them.
-# All come from Orbit Symbols 3.007. The pictograms are wider than one cell, so
+# The first set comes from Orbit Symbols 3.007. The pictograms are wider than one cell, so
 # each needs a blank after it. Meter cells are one cell wide and can repeat.
-i_branch=$'\xf3\xb5\x87\xa9'
-i_divider=$'\xf3\xb5\x87\xae'
-i_pr=$'\xf3\xb5\x87\xaa'
-i_pass=$'\xf3\xb5\x87\xab'
-i_fail=$'\xf3\xb5\x87\xac'
-i_insert=$'\xf3\xb5\x87\xb0'
-i_normal=$'\xf3\xb5\x87\xaf'
-i_visual=$'\xf3\xb5\x87\xb1'
-i_visual_line=$'\xf3\xb5\x87\xb2'
-i_worktree=$'\xf3\xb5\x87\xb3'
-i_model=$'\xf3\xb5\x87\xb4'
-i_effort1=$'\xf3\xb5\x87\xb6'
-i_effort2=$'\xf3\xb5\x87\xb7'
-i_effort3=$'\xf3\xb5\x87\xb8'
-i_effort4=$'\xf3\xb5\x87\xb9'
-i_effort5=$'\xf3\xb5\x87\xba'
-i_full=$'\xf3\xb5\x87\xbb'
-i_empty=$'\xf3\xb5\x87\xbc'
+if [[ "$icons" == "orbit" ]]; then
+    i_branch=$'\xf3\xb5\x87\xa9'
+    i_divider=$'\xf3\xb5\x87\xae'
+    i_pr=$'\xf3\xb5\x87\xaa'
+    i_pass=$'\xf3\xb5\x87\xab'
+    i_fail=$'\xf3\xb5\x87\xac'
+    i_insert=$'\xf3\xb5\x87\xb0'
+    i_normal=$'\xf3\xb5\x87\xaf'
+    i_visual=$'\xf3\xb5\x87\xb1'
+    i_visual_line=$'\xf3\xb5\x87\xb2'
+    i_worktree=$'\xf3\xb5\x87\xb3'
+    i_model=$'\xf3\xb5\x87\xb4'
+    i_effort1=$'\xf3\xb5\x87\xb6'
+    i_effort2=$'\xf3\xb5\x87\xb7'
+    i_effort3=$'\xf3\xb5\x87\xb8'
+    i_effort4=$'\xf3\xb5\x87\xb9'
+    i_effort5=$'\xf3\xb5\x87\xba'
+    i_full=$'\xf3\xb5\x87\xbb'
+    i_empty=$'\xf3\xb5\x87\xbc'
+else
+    i_branch=$'\xf3\xb0\x98\xac'
+    i_pr=$'\xef\x90\x87'
+    i_insert=$'\xf3\xb0\x8f\xab'
+    i_normal=$'\xf3\xb0\x86\xbe'
+    i_visual=$'\xf3\xb0\x92\x85'
+    i_visual_line=$'\xf3\xb0\x92\x86'
+    i_worktree=$'\xf3\xb0\x90\x85'
+    i_model=$'\xf3\xb1\x99\xba'
+    i_divider="·"
+    i_pass="✓"
+    i_fail="✗"
+    i_full="▪"
+    i_empty="▫"
+    i_effort1=$'\xf3\xb0\x9b\xa8'" ▪"
+    i_effort2=$'\xf3\xb0\x9b\xa8'" ▪▪"
+    i_effort3=$'\xf3\xb0\x9b\xa8'" ▪▪▪"
+    i_effort4=$'\xf3\xb0\x9b\xa8'" ▪▪▪▪"
+    i_effort5=$'\xf3\xb0\x9b\xa8'" ▪▪▪▪▪"
+fi
 
 # tmux picks different pill caps per terminal, so ask it which pair applies.
 cap_left=$'\xee\x82\xb6'
 cap_right=$'\xee\x82\xb4'
-if [[ -n "$TMUX" ]]; then
+if [[ -n "$TMUX" && "$icons" == "orbit" ]]; then
     caps=$(tmux display-message -p '#{E:@orbit_tab_left}#{E:@orbit_tab_right}' 2>/dev/null)
     if [[ ${#caps} -eq 2 ]]; then
         cap_left="${caps:0:1}"

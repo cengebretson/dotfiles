@@ -36,7 +36,8 @@ Configured in `settings.json`:
 }
 ```
 
-The earlier `statusline.sh` needs only a Nerd Font. Point `command` at it on machines without Orbit Symbols.
+Without the Orbit Symbols font the script falls back to Nerd Font icons. It looks for the font on the machine Claude runs
+on, so over SSH set `STATUSLINE_ICONS` to `orbit` or `nerd`. `statusline.sh` is the earlier script, kept as a spare.
 
 ## AI-Helpful CLI Tools
 
@@ -45,7 +46,8 @@ Tool routing guidance (which tool to reach for first) lives in the [shared Tool 
 ## Dependencies
 
 - `tmux` — required for popup features
-- Orbit Symbols 3.007 or later, installed by tmux-orbit, and its Ghostty mapping — required for the statusline icons
+- Orbit Symbols 3.007 or later, installed by tmux-orbit, and its Ghostty mapping — statusline icons
+- A Nerd Font — the fallback icons
 - `jq` — required by the statusline
 
 ## File Structure
