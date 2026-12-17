@@ -117,7 +117,7 @@ Helper scripts live in `scripts/`:
 - `catppuccin/tmux` — theme framework
 - `christoomey/vim-tmux-navigator` — seamless pane/split navigation with Neovim
 - `cengebretson/tmux-which-key` — which-key menu
-- [tmux-orbit](https://github.com/cengebretson/tmux-orbit) — TPM installs the launcher for keyboard, mouse and which-key navigation. First launch builds a versioned binary with Go 1.26.3+ on the tmux server’s PATH. For a prebuilt release, follow the Orbit README.
+- [tmux-orbit](https://github.com/cengebretson/tmux-orbit) — TPM installs the plugin, which downloads and verifies a versioned executable and installs Orbit Symbols via `@orbit-install-font on`. Use `prefix + I` to install or `prefix + U` to update, then reload tmux. Restart Ghostty once after the first font installation.
 - `cengebretson/tmux-attention` — per-window agent attention marker (`@agent_attention` state + tab icon); see `attention-marker.md`
 - `cengebretson/tmux-moshi` — Moshi daemon indicator/toggle for the status bar (see the Moshi section)
 
