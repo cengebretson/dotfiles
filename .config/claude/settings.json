@@ -204,6 +204,14 @@
             "command": "\"$HOME/.config/claude/hooks/dispatch.sh\" domain-docs"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "helper=\"$HOME/.config/claude/hooks/context-mode-cache-heal.mjs\"; if [ -f \"$helper\" ] && command -v node >/dev/null 2>&1; then node \"$helper\"; fi"
+          }
+        ]
       }
     ],
     "Stop": [

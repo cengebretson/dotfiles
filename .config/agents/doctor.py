@@ -40,6 +40,16 @@ def protections():
     tracked = run(*git, "ls-files", "--", ".config/codex/archived_sessions", ".config/codex/sessions")
     check(tracked.returncode == 0 and not tracked.stdout, "session tracking", "check dotfiles index")
 
+    # Search tracked files only. Report filenames without exposing matching text.
+    shared = [".config/" + name for name in ("agents", "claude", "codex", "AI-SETUP.md")]
+    matches = run(*git, "grep", "-IlE", "-e", re.escape(str(HOME)) + "/",
+                  "-e", r"/(Users|home)/[[:alnum:]_.-]+/[.](config|codex|claude|dotfiles)",
+                  "-e", r"(^|[^[:alnum:]])[A-Z]{2,10}-[0-9]{3,}([^[:alnum:]]|$)",
+                  "--", *shared)
+    check(matches.returncode == 1, "agent portability",
+          "review home paths or ticket IDs in " + ", ".join(matches.stdout.splitlines())
+          if matches.returncode == 0 else "could not scan shared files")
+
 
 def approvals():
     path = CONFIG / "codex/rules/default.rules"
