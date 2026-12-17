@@ -81,6 +81,14 @@ Two clients on one tmux session share the current window and shrink to the small
 
 ### Responsive status bar (appearance2)
 
+With Orbit Underline installed (`scripts/install-font.sh --caps` in tmux-orbit)
+and the Ghostty font mapping loaded, the Orbit Slate preset (`font/v2/slate.conf` and `font/v2/underline.conf`) uses a second
+status row in place of the blank top pane border. The selected window gets
+a rounded peach underline with a one-cell gap on each side. A window change
+schedules a 350 ms glide using tmux timers. When tabs overflow or the client
+is not Ghostty, the row shows a plain rule. Switching to appearance1 restores
+the original pane border. Tested on tmux 3.8a.
+
 The status line is drawn per client, so it adapts to width via `#{e|>=:#{client_width},#{@phone_max_cols}}`. On clients under `@phone_max_cols` (the phone):
 
 - status-right (path, CPU, RAM, the Moshi indicator) is hidden.
